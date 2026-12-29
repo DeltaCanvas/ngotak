@@ -160,10 +160,10 @@ object CubeData {
         AlgCase(
             id = "pll-z", type = AlgType.PLL, group = "2: Edges", name = "PLL (Z)",
             alg = "M' U (M2 U M2 U) M' U2 M2", prob = "2/12",
-            note = "Tukar edge belakang↔kiri & depan↔kanan.",
+            note = "Tukar edge belakang↔kanan & depan↔kiri (akhiri U' bila perlu).",
             top = AllY,
-            sides = CubeSides(listOf(B, O, B), listOf(GR, R, GR), listOf(O, B, O), listOf(R, GR, R)),
-            arrows = listOf(AlgArrow(1, 3, true), AlgArrow(5, 7, true))
+            sides = CubeSides(listOf(B, R, B), listOf(GR, O, GR), listOf(O, GR, O), listOf(R, B, R)),
+            arrows = listOf(AlgArrow(1, 5, true), AlgArrow(3, 7, true))
         ),
         AlgCase(
             id = "pll-ua", type = AlgType.PLL, group = "2: Edges", name = "PLL (Ua)",
