@@ -255,35 +255,6 @@ fun HomeScreen(
             }
         }
 
-        // BOY Scheme Tip Card
-        OpaqueCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.size(width = 40.dp, height = 16.dp)) {
-                    Box(Modifier.size(16.dp).clip(CircleShape).background(CubeColors.Orange))
-                    Box(Modifier.offset(x = 12.dp).size(16.dp).clip(CircleShape).background(CubeColors.GreenBright))
-                    Box(Modifier.offset(x = 24.dp).size(16.dp).clip(CircleShape).background(CubeColors.Red))
-                }
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) {
-                            append("Skema BOY: ")
-                        }
-                        withStyle(SpanStyle(color = c.sub)) {
-                            append("Putih bawah, Hijau depan → Kiri Oranye, Kanan Merah.")
-                        }
-                    },
-                    fontFamily = SFProDisplay,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-            }
-        }
         Spacer(Modifier.height(4.dp))
     }
 }

@@ -87,6 +87,8 @@ private fun NgotakApp(store: PrefsStore) {
     var masteredIds by remember { mutableStateOf(store.getMasteredIds()) }
     var customAlgs by remember { mutableStateOf(store.getCustomAlgs()) }
     var bestStreak by remember { mutableIntStateOf(store.getBestStreak()) }
+    var crossTimesMs by remember { mutableStateOf(store.getCrossTimesMs()) }
+    val avgTimeLabel = if (crossTimesMs.isEmpty()) "—" else String.format(java.util.Locale.US, "%.2fs", crossTimesMs.average() / 1000.0)
 
     var crossMode by remember { mutableStateOf(CrossMode.WHITE) }
     var crossDirMode by remember { mutableStateOf(CrossDirMode.LR) }
@@ -172,7 +174,7 @@ private fun NgotakApp(store: PrefsStore) {
                             cuberName = cuberName,
                             masteredIds = masteredIds,
                             bestStreak = bestStreak,
-                            avgTimeLabel = "—",
+                            avgTimeLabel = avgTimeLabel,
                             onOpenSettings = { currentScreen = AppScreen.Settings },
                             onStartCross = { currentScreen = AppScreen.CrossTrainer },
                             onOpenOll = { currentScreen = AppScreen.Oll },
@@ -219,6 +221,9 @@ private fun NgotakApp(store: PrefsStore) {
                                     store.setBestStreak(newStreak)
                                 }
                             },
+                            onSolveRecorded = { ms ->
+                                crossTimesMs = store.addCrossTimeMs(ms)
+                            },
                             onBack = { currentScreen = AppScreen.TrainerHub }
                         )
                         is AppScreen.AlgTrainer -> AlgTrainerScreen(
@@ -235,7 +240,15 @@ private fun NgotakApp(store: PrefsStore) {
                         is AppScreen.CubePlayer -> CubePlayerScreen(
                             algCase = screen.algCase,
                             customName = customAlgs[screen.algCase.id]?.customName ?: "",
+                            customNote = customAlgs[screen.algCase.id]?.note ?: "",
+                            isMastered = screen.algCase.id in masteredIds,
                             stickerless = stickerless,
+                            onToggleMastered = {
+                                val id = screen.algCase.id
+                                masteredIds = if (id in masteredIds) masteredIds - id else masteredIds + id
+                                store.setMasteredIds(masteredIds)
+                            },
+                            onOpenNotation = { showNotation = true },
                             onBack = {
                                 currentScreen = if (screen.algCase.type == AlgType.OLL) AppScreen.Oll else AppScreen.Pll
                             }
@@ -261,6 +274,7 @@ private fun NgotakApp(store: PrefsStore) {
                                 masteredIds = emptySet()
                                 customAlgs = emptyMap()
                                 bestStreak = 0
+                                crossTimesMs = emptyList()
                                 store.resetAll()
                             },
                             onBack = { currentScreen = AppScreen.Home }

@@ -34,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import kotlinx.coroutines.delay
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -54,7 +56,9 @@ import com.rafikhairullah.ngotak.data.AlgType
 import com.rafikhairullah.ngotak.data.CubeColors
 import com.rafikhairullah.ngotak.data.CubeData
 import com.rafikhairullah.ngotak.ui.components.Cube3DEngine
+import com.rafikhairullah.ngotak.ui.components.GlassIconButton
 import com.rafikhairullah.ngotak.ui.components.GlassTwoOptionPill
+import com.rafikhairullah.ngotak.ui.components.InfoCircleIcon
 import com.rafikhairullah.ngotak.ui.components.LiquidGlassSurface
 import com.rafikhairullah.ngotak.ui.components.MoveSpec
 import com.rafikhairullah.ngotak.ui.components.OpaqueCard
@@ -98,7 +102,11 @@ private data class ProjectedQuad(
 fun CubePlayerScreen(
     algCase: AlgCase,
     customName: String,
+    customNote: String = "",
+    isMastered: Boolean = false,
     stickerless: Boolean,
+    onToggleMastered: () -> Unit = {},
+    onOpenNotation: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val c = NgotakTheme.colors
@@ -108,6 +116,7 @@ fun CubePlayerScreen(
     var cubies by remember(algCase.id) { mutableStateOf(Cube3DEngine.buildCaseState(moves, 0)) }
     var stepIndex by remember(algCase.id) { mutableIntStateOf(0) }
     var playing by remember(algCase.id) { mutableStateOf(false) }
+    var loopEnabled by remember { mutableStateOf(false) }
     var speedIndex by remember { mutableIntStateOf(2) } // 1.0x default
     val speed = SPEEDS[speedIndex]
 
@@ -178,6 +187,18 @@ fun CubePlayerScreen(
                 val sp = Cube3DEngine.moveSpec(nextTok)
                 val baseMs = if (abs(sp.qSteps) == 2) 560f else 380f
                 activeTurn = ActiveTurn(nextTok, sp, +1, baseMs / speed)
+            } else if (loopEnabled) {
+                delay(750L)
+                if (playing) {
+                    stepIndex = 0
+                    cubies = Cube3DEngine.buildCaseState(moves, 0)
+                    if (moves.isNotEmpty()) {
+                        val nextTok = moves[0]
+                        val sp = Cube3DEngine.moveSpec(nextTok)
+                        val baseMs = if (abs(sp.qSteps) == 2) 560f else 380f
+                        activeTurn = ActiveTurn(nextTok, sp, +1, baseMs / speed)
+                    }
+                }
             } else {
                 playing = false
             }
@@ -278,12 +299,17 @@ fun CubePlayerScreen(
                     )
                 }
             }
-            GlassTwoOptionPill(
-                leftLabel = "2D",
-                rightLabel = "3D",
-                rightSelected = is3D,
-                onSelectRight = { switchMode(it) }
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(onClick = onOpenNotation) { tint ->
+                    InfoCircleIcon(tint = tint, size = 20.dp)
+                }
+                GlassTwoOptionPill(
+                    leftLabel = "2D",
+                    rightLabel = "3D",
+                    rightSelected = is3D,
+                    onSelectRight = { switchMode(it) }
+                )
+            }
         }
 
         // Interactive Unified 2D <-> 3D Stage
@@ -337,9 +363,11 @@ fun CubePlayerScreen(
                     }
 
                     // Collect visible quads
+                    val maskEdgeOnly = maskYellow && algCase.group.contains("Edges")
                     val quads = ArrayList<ProjectedQuad>(96)
                     for (cb in cubies) {
                         val isTurning = turn != null && turn.spec.filter(cb.gx, cb.gy, cb.gz)
+                        val isTopCorner = cb.gy == 1 && abs(cb.gx) == 1 && abs(cb.gz) == 1
                         for (f in cb.faces) {
                             var nVec = Vec3f(f.nx.toFloat(), f.ny.toFloat(), f.nz.toFloat())
                             var pts = f.verts.map { Vec3f(cb.gx + it.x, cb.gy + it.y, cb.gz + it.z) }
@@ -356,7 +384,7 @@ fun CubePlayerScreen(
                             val light = Cube3DEngine.lightDot(nVec.x, nVec.y, nVec.z)
                             val shade = if (stickerless) (0.86f + light * 0.18f) else (0.78f + light * 0.26f)
                             val stickerCol = f.baseColor?.let { col ->
-                                if (maskYellow && col != CubeColors.Yellow && col != CubeColors.White) {
+                                if (maskYellow && ((col != CubeColors.Yellow && col != CubeColors.White) || (maskEdgeOnly && isTopCorner && col == CubeColors.Yellow))) {
                                     CubeColors.MaskSide
                                 } else col
                             }
@@ -584,7 +612,25 @@ fun CubePlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Step algoritma", fontFamily = SFProDisplay, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = c.sub)
-                    Text("$stepIndex / ${moves.size}", fontFamily = SFProDisplay, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = c.accent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isMastered) c.greenSoft else c.cardSecondary)
+                                .iosPress(onToggleMastered)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isMastered) "✓ Hafal" else "Hafal",
+                                fontFamily = SFProDisplay,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                color = if (isMastered) c.green else c.sub
+                            )
+                        }
+                        Text("$stepIndex / ${moves.size}", fontFamily = SFProDisplay, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = c.accent)
+                    }
                 }
 
                 FlowRow(
@@ -623,6 +669,23 @@ fun CubePlayerScreen(
                     }
                 }
 
+                if (customNote.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(c.accentSoft)
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = "“$customNote”",
+                            fontFamily = SFProDisplay,
+                            fontSize = 12.sp,
+                            color = c.accent,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
                 Text(
                     text = algCase.note,
                     fontFamily = SFProDisplay,
@@ -660,6 +723,7 @@ fun CubePlayerScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
+                                .alpha(if (stepIndex <= 0) 0.35f else 1f)
                                 .clip(CircleShape)
                                 .background(c.cardSecondary)
                                 .iosPress {
@@ -703,6 +767,7 @@ fun CubePlayerScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
+                                .alpha(if (stepIndex >= moves.size) 0.35f else 1f)
                                 .clip(CircleShape)
                                 .background(c.cardSecondary)
                                 .iosPress {
@@ -716,15 +781,23 @@ fun CubePlayerScreen(
                         }
                     }
 
-                    Text(
-                        text = if (speed < 1f) "${speed}x" else "${speed.toInt()}.0x",
-                        fontFamily = SFProDisplay,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        color = c.accent,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.width(44.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (loopEnabled) c.accent else c.cardSecondary)
+                            .iosPress { loopEnabled = !loopEnabled }
+                            .padding(horizontal = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (speed < 1f) "↻ ${speed}x" else "↻ ${speed.toInt()}x",
+                            fontFamily = SFProDisplay,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = if (loopEnabled) Color.White else c.sub
+                        )
+                    }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

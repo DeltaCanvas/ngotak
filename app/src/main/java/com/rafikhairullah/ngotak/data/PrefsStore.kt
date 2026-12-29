@@ -26,6 +26,17 @@ class PrefsStore(context: Context) {
         prefs.edit().putInt("best_streak", value).apply()
     }
 
+    fun getCrossTimesMs(): List<Long> {
+        val raw = prefs.getString("cross_times_ms", null) ?: return emptyList()
+        return raw.split(",").mapNotNull { it.toLongOrNull() }.takeLast(100)
+    }
+
+    fun addCrossTimeMs(ms: Long): List<Long> {
+        val next = (getCrossTimesMs() + ms).takeLast(100)
+        prefs.edit().putString("cross_times_ms", next.joinToString(",")).apply()
+        return next
+    }
+
     fun getMasteredIds(): Set<String> {
         val saved = prefs.getStringSet("mastered_ids", null)
         return saved?.toSet() ?: emptySet()
@@ -73,6 +84,7 @@ class PrefsStore(context: Context) {
             .remove("mastered_ids")
             .remove("custom_algs")
             .remove("best_streak")
+            .remove("cross_times_ms")
             .apply()
     }
 }

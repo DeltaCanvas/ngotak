@@ -53,6 +53,7 @@ fun CrossTrainerScreen(
     mode: CrossMode,
     dirMode: CrossDirMode,
     onBestStreakUpdated: (Int) -> Unit,
+    onSolveRecorded: (Long) -> Unit = {},
     onBack: () -> Unit
 ) {
     val c = NgotakTheme.colors
@@ -64,12 +65,25 @@ fun CrossTrainerScreen(
     var total by remember { mutableIntStateOf(0) }
     var totalCorrectMs by remember { mutableLongStateOf(0L) }
 
-    // Safe auto-advance coroutine (auto-cancelled if user leaves screen)
+    fun nextQuestion() {
+        val prevKey = "${question.down.id}-${question.front.id}-${question.direction.name}"
+        var candidate = BoyScheme.generateQuestion(mode, dirMode)
+        var tries = 0
+        while ("${candidate.down.id}-${candidate.front.id}-${candidate.direction.name}" == prevKey && tries < 10) {
+            candidate = BoyScheme.generateQuestion(mode, dirMode)
+            tries++
+        }
+        question = candidate
+        feedback = null
+    }
+
+    // Safe auto-advance only on correct answers; wrong answers wait for user tap
     LaunchedEffect(feedback) {
         val fb = feedback ?: return@LaunchedEffect
-        delay(if (fb.ok) 520L else 900L)
-        question = BoyScheme.generateQuestion(mode, dirMode)
-        feedback = null
+        if (fb.ok) {
+            delay(520L)
+            nextQuestion()
+        }
     }
 
     val acc = if (total == 0) 100 else ((correct.toFloat() / total) * 100f).toInt()
@@ -240,6 +254,7 @@ fun CrossTrainerScreen(
                                         correct++
                                         streak++
                                         totalCorrectMs += elapsed
+                                        onSolveRecorded(elapsed)
                                         onBestStreakUpdated(streak)
                                     } else {
                                         streak = 0
@@ -248,8 +263,13 @@ fun CrossTrainerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
+                            val symbol = when {
+                                isAnswer -> "✓ "
+                                isWrongPick -> "✗ "
+                                else -> ""
+                            }
                             Text(
-                                option.name,
+                                "$symbol${option.name}",
                                 fontFamily = SFProDisplay,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp,
@@ -258,6 +278,48 @@ fun CrossTrainerScreen(
                         }
                     }
                 }
+            }
+        }
+
+        val currentFb = feedback
+        if (currentFb != null && !currentFb.ok) {
+            val rVec = (-question.down.vec).cross(question.front.vec)
+            val leftCol = BoyScheme.all.first { it.vec == -rVec }
+            val rightCol = BoyScheme.all.first { it.vec == rVec }
+            val backCol = BoyScheme.all.first { it.vec == -question.front.vec }
+            OpaqueCard(cornerRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Urutan: ${leftCol.name} ← ${question.front.name} → ${rightCol.name} • Blkg: ${backCol.name}",
+                        fontFamily = SFProDisplay,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = c.sub,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.accent)
+                    .iosPress { nextQuestion() }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "Lanjut →",
+                    fontFamily = SFProDisplay,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = Color.White
+                )
             }
         }
     }
