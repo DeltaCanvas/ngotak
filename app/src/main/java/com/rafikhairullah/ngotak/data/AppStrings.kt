@@ -33,7 +33,7 @@ object ThemePresets {
     fun safeHex(raw: String?): String {
         val trimmed = raw?.trim().orEmpty()
         if (Regex("^#[0-9a-fA-F]{6}$").matches(trimmed)) return trimmed.uppercase()
-        return "#3872D6"
+        return "#64748B"
     }
 
     fun parseColor(hex: String): Color {

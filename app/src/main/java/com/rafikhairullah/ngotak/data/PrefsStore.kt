@@ -26,12 +26,12 @@ class PrefsStore(context: Context) {
         prefs.edit().putString("app_lang", lang.code).apply()
     }
 
-    fun getBgPreset(): String = prefs.getString("bg_preset", "sapphire") ?: "sapphire"
+    fun getBgPreset(): String = prefs.getString("bg_preset", "minimal") ?: "minimal"
     fun setBgPreset(id: String) {
         prefs.edit().putString("bg_preset", id).apply()
     }
 
-    fun getBgHex(): String = ThemePresets.safeHex(prefs.getString("bg_hex", "#3872D6"))
+    fun getBgHex(): String = ThemePresets.safeHex(prefs.getString("bg_hex", "#64748B"))
     fun setBgHex(hex: String) {
         prefs.edit().putString("bg_hex", ThemePresets.safeHex(hex)).apply()
     }
