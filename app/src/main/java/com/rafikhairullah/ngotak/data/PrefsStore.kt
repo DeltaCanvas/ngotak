@@ -21,6 +21,21 @@ class PrefsStore(context: Context) {
         prefs.edit().putBoolean("cube_stickerless", value).apply()
     }
 
+    fun getLang(): AppLang = AppLang.fromCode(prefs.getString("app_lang", "id"))
+    fun setLang(lang: AppLang) {
+        prefs.edit().putString("app_lang", lang.code).apply()
+    }
+
+    fun getBgPreset(): String = prefs.getString("bg_preset", "sapphire") ?: "sapphire"
+    fun setBgPreset(id: String) {
+        prefs.edit().putString("bg_preset", id).apply()
+    }
+
+    fun getBgHex(): String = ThemePresets.safeHex(prefs.getString("bg_hex", "#3872D6"))
+    fun setBgHex(hex: String) {
+        prefs.edit().putString("bg_hex", ThemePresets.safeHex(hex)).apply()
+    }
+
     fun getBestStreak(): Int = prefs.getInt("best_streak", 0)
     fun setBestStreak(value: Int) {
         prefs.edit().putInt("best_streak", value).apply()

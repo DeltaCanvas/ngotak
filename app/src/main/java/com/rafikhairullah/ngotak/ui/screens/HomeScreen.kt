@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rafikhairullah.ngotak.data.AppLang
 import com.rafikhairullah.ngotak.data.CubeColors
 import com.rafikhairullah.ngotak.data.CubeData
+import com.rafikhairullah.ngotak.data.LocalAppLang
 import com.rafikhairullah.ngotak.ui.components.CubePlanDiagram
 import com.rafikhairullah.ngotak.ui.components.GearIcon
 import com.rafikhairullah.ngotak.ui.components.GlassIconButton
@@ -58,6 +60,7 @@ fun HomeScreen(
     onOpenPll: () -> Unit
 ) {
     val c = NgotakTheme.colors
+    val en = LocalAppLang.current == AppLang.EN
     val ollDone = CubeData.ollCases.count { it.id in masteredIds }
     val pllDone = CubeData.pllCases.count { it.id in masteredIds }
     val totalDone = ollDone + pllDone
@@ -92,7 +95,7 @@ fun HomeScreen(
                     color = c.sub
                 )
                 Text(
-                    text = "Halo, $displayName",
+                    text = "${if (en) "Hi" else "Halo"}, $displayName",
                     fontFamily = SFProDisplay,
                     fontSize = 31.sp,
                     fontWeight = FontWeight.Bold,
@@ -133,7 +136,7 @@ fun HomeScreen(
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Progres hafalan",
+                        text = if (en) "Learning progress" else "Progres hafalan",
                         fontFamily = SFProDisplay,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
@@ -162,7 +165,7 @@ fun HomeScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
-                    text = "Refleks cepat",
+                    text = if (en) "Quick reflex" else "Refleks cepat",
                     fontFamily = SFProDisplay,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
@@ -177,7 +180,7 @@ fun HomeScreen(
                     color = Color.White
                 )
                 Text(
-                    text = "Latih hafalan warna kiri, kanan & belakang • Avg $avgTimeLabel",
+                    text = if (en) "Memorize left, right & back colors • Avg $avgTimeLabel" else "Latih hafalan warna kiri, kanan & belakang • Avg $avgTimeLabel",
                     fontFamily = SFProDisplay,
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.90f)

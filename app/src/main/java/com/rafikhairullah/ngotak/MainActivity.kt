@@ -37,10 +37,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rafikhairullah.ngotak.data.AlgCase
 import com.rafikhairullah.ngotak.data.AlgType
+import com.rafikhairullah.ngotak.data.AppLang
 import com.rafikhairullah.ngotak.data.CrossDirMode
 import com.rafikhairullah.ngotak.data.CrossMode
 import com.rafikhairullah.ngotak.data.CustomAlgMeta
 import com.rafikhairullah.ngotak.data.PrefsStore
+import com.rafikhairullah.ngotak.data.ProvideAppLang
+import com.rafikhairullah.ngotak.data.ThemePresets
 import com.rafikhairullah.ngotak.ui.components.EditAlgSheet
 import com.rafikhairullah.ngotak.ui.components.FloatingGlassTabBar
 import com.rafikhairullah.ngotak.ui.components.NavTab
@@ -83,6 +86,9 @@ class MainActivity : ComponentActivity() {
 private fun NgotakApp(store: PrefsStore) {
     var darkMode by remember { mutableStateOf(store.isDarkMode()) }
     var stickerless by remember { mutableStateOf(store.isStickerless()) }
+    var lang by remember { mutableStateOf(store.getLang()) }
+    var bgPreset by remember { mutableStateOf(store.getBgPreset()) }
+    var bgHex by remember { mutableStateOf(store.getBgHex()) }
     var cuberName by remember { mutableStateOf(store.getCuberName()) }
     var masteredIds by remember { mutableStateOf(store.getMasteredIds()) }
     var customAlgs by remember { mutableStateOf(store.getCustomAlgs()) }
@@ -109,7 +115,21 @@ private fun NgotakApp(store: PrefsStore) {
     }
 
     ProvideNgotakTheme(dark = darkMode) {
+        ProvideAppLang(lang = lang) {
         val c = NgotakTheme.colors
+        val themeColor = remember(bgHex) { ThemePresets.parseColor(bgHex) }
+        val lum = (0.299f * themeColor.red + 0.587f * themeColor.green + 0.114f * themeColor.blue)
+        val damp = if (darkMode) {
+            if (lum > 0.72f) 0.55f else if (lum > 0.55f) 0.75f else 1f
+        } else {
+            if (lum < 0.25f) 0.52f else if (lum < 0.42f) 0.72f else 1f
+        }
+        val meshTop = themeColor.copy(alpha = (if (darkMode) 0.36f else 0.30f) * damp)
+        val meshMid = Color(
+            red = (themeColor.red * 0.72f + themeColor.blue * 0.35f).coerceIn(0f, 1f),
+            green = (themeColor.green * 0.78f + themeColor.red * 0.16f).coerceIn(0f, 1f),
+            blue = (themeColor.blue * 0.85f + themeColor.green * 0.25f).coerceIn(0f, 1f)
+        ).copy(alpha = (if (darkMode) 0.24f else 0.20f) * damp)
         val showTabBar = currentScreen is AppScreen.Home ||
             currentScreen is AppScreen.Oll ||
             currentScreen is AppScreen.Pll ||
@@ -120,20 +140,27 @@ private fun NgotakApp(store: PrefsStore) {
                 .fillMaxSize()
                 .background(c.base)
         ) {
-            // Subtle ambient ground so Liquid Glass chrome has light to tint
+            // Live customizable ambient radial mesh behind Liquid Glass chrome
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(c.ambientTop, Color.Transparent),
-                        center = Offset(size.width * 0.85f, 0f),
-                        radius = size.maxDimension * 0.55f
+                        colors = listOf(meshTop, Color.Transparent),
+                        center = Offset(size.width * 0.18f, size.height * 0.08f),
+                        radius = size.maxDimension * 0.62f
                     )
                 )
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(c.ambientBottom, Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height),
-                        radius = size.maxDimension * 0.55f
+                        colors = listOf(meshMid, Color.Transparent),
+                        center = Offset(size.width * 0.86f, size.height * 0.48f),
+                        radius = size.maxDimension * 0.58f
+                    )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(themeColor.copy(alpha = 0.18f * damp), Color.Transparent),
+                        center = Offset(size.width * 0.22f, size.height * 0.92f),
+                        radius = size.maxDimension * 0.58f
                     )
                 )
             }
@@ -230,6 +257,7 @@ private fun NgotakApp(store: PrefsStore) {
                             type = screen.type,
                             masteredIds = masteredIds,
                             customAlgs = customAlgs,
+                            stickerless = stickerless,
                             onToggleMastered = { id ->
                                 masteredIds = if (id in masteredIds) masteredIds - id else masteredIds + id
                                 store.setMasteredIds(masteredIds)
@@ -257,6 +285,9 @@ private fun NgotakApp(store: PrefsStore) {
                             cuberName = cuberName,
                             darkMode = darkMode,
                             stickerless = stickerless,
+                            lang = lang,
+                            bgPreset = bgPreset,
+                            bgHex = bgHex,
                             onNameChange = {
                                 cuberName = it
                                 store.setCuberName(it)
@@ -268,6 +299,22 @@ private fun NgotakApp(store: PrefsStore) {
                             onStickerlessChange = {
                                 stickerless = it
                                 store.setStickerless(it)
+                            },
+                            onLangChange = {
+                                lang = it
+                                store.setLang(it)
+                            },
+                            onBgPresetChange = { id, hex ->
+                                bgPreset = id
+                                bgHex = hex
+                                store.setBgPreset(id)
+                                store.setBgHex(hex)
+                            },
+                            onBgHexChange = { hex ->
+                                bgPreset = "custom"
+                                bgHex = hex
+                                store.setBgPreset("custom")
+                                store.setBgHex(hex)
                             },
                             onOpenNotation = { showNotation = true },
                             onResetProgress = {
@@ -357,6 +404,7 @@ private fun NgotakApp(store: PrefsStore) {
                     }
                 )
             }
+        }
         }
     }
 }
