@@ -48,6 +48,7 @@ import com.rafikhairullah.ngotak.ui.components.NotationGuideSheet
 import com.rafikhairullah.ngotak.ui.screens.AlgListScreen
 import com.rafikhairullah.ngotak.ui.screens.AlgTrainerScreen
 import com.rafikhairullah.ngotak.ui.screens.CrossTrainerScreen
+import com.rafikhairullah.ngotak.ui.screens.CubePlayerScreen
 import com.rafikhairullah.ngotak.ui.screens.HomeScreen
 import com.rafikhairullah.ngotak.ui.screens.SettingsScreen
 import com.rafikhairullah.ngotak.ui.screens.SplashScreen
@@ -63,6 +64,7 @@ private sealed interface AppScreen {
     data object TrainerHub : AppScreen
     data object CrossTrainer : AppScreen
     data class AlgTrainer(val type: AlgType) : AppScreen
+    data class CubePlayer(val algCase: AlgCase) : AppScreen
     data object Settings : AppScreen
 }
 
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NgotakApp(store: PrefsStore) {
     var darkMode by remember { mutableStateOf(store.isDarkMode()) }
+    var stickerless by remember { mutableStateOf(store.isStickerless()) }
     var cuberName by remember { mutableStateOf(store.getCuberName()) }
     var masteredIds by remember { mutableStateOf(store.getMasteredIds()) }
     var customAlgs by remember { mutableStateOf(store.getCustomAlgs()) }
@@ -95,8 +98,9 @@ private fun NgotakApp(store: PrefsStore) {
     val appleEase = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
 
     BackHandler(enabled = currentScreen != AppScreen.Splash && currentScreen != AppScreen.Home) {
-        currentScreen = when (currentScreen) {
+        currentScreen = when (val s = currentScreen) {
             AppScreen.CrossTrainer, is AppScreen.AlgTrainer -> AppScreen.TrainerHub
+            is AppScreen.CubePlayer -> if (s.algCase.type == AlgType.OLL) AppScreen.Oll else AppScreen.Pll
             AppScreen.Settings, AppScreen.Oll, AppScreen.Pll, AppScreen.TrainerHub -> AppScreen.Home
             else -> AppScreen.Home
         }
@@ -143,10 +147,12 @@ private fun NgotakApp(store: PrefsStore) {
                     transitionSpec = {
                         val isPush = targetState is AppScreen.Settings ||
                             targetState is AppScreen.CrossTrainer ||
-                            targetState is AppScreen.AlgTrainer
+                            targetState is AppScreen.AlgTrainer ||
+                            targetState is AppScreen.CubePlayer
                         val isPop = initialState is AppScreen.Settings ||
                             initialState is AppScreen.CrossTrainer ||
-                            initialState is AppScreen.AlgTrainer
+                            initialState is AppScreen.AlgTrainer ||
+                            initialState is AppScreen.CubePlayer
                         when {
                             isPush -> (slideInHorizontally(tween(280, easing = appleEase)) { it / 4 } + fadeIn(tween(220))) togetherWith
                                 (slideOutHorizontally(tween(260, easing = appleEase)) { -it / 8 } + fadeOut(tween(180)))
@@ -181,6 +187,7 @@ private fun NgotakApp(store: PrefsStore) {
                                 store.setMasteredIds(masteredIds)
                             },
                             onEditAlg = { editingAlg = it },
+                            onOpen3D = { currentScreen = AppScreen.CubePlayer(it) },
                             onOpenNotation = { showNotation = true }
                         )
                         AppScreen.Pll -> AlgListScreen(
@@ -192,6 +199,7 @@ private fun NgotakApp(store: PrefsStore) {
                                 store.setMasteredIds(masteredIds)
                             },
                             onEditAlg = { editingAlg = it },
+                            onOpen3D = { currentScreen = AppScreen.CubePlayer(it) },
                             onOpenNotation = { showNotation = true }
                         )
                         AppScreen.TrainerHub -> TrainerHubScreen(
@@ -224,9 +232,18 @@ private fun NgotakApp(store: PrefsStore) {
                             onOpenNotation = { showNotation = true },
                             onBack = { currentScreen = AppScreen.TrainerHub }
                         )
+                        is AppScreen.CubePlayer -> CubePlayerScreen(
+                            algCase = screen.algCase,
+                            customName = customAlgs[screen.algCase.id]?.customName ?: "",
+                            stickerless = stickerless,
+                            onBack = {
+                                currentScreen = if (screen.algCase.type == AlgType.OLL) AppScreen.Oll else AppScreen.Pll
+                            }
+                        )
                         AppScreen.Settings -> SettingsScreen(
                             cuberName = cuberName,
                             darkMode = darkMode,
+                            stickerless = stickerless,
                             onNameChange = {
                                 cuberName = it
                                 store.setCuberName(it)
@@ -234,6 +251,10 @@ private fun NgotakApp(store: PrefsStore) {
                             onToggleDark = {
                                 darkMode = !darkMode
                                 store.setDarkMode(darkMode)
+                            },
+                            onStickerlessChange = {
+                                stickerless = it
+                                store.setStickerless(it)
                             },
                             onOpenNotation = { showNotation = true },
                             onResetProgress = {

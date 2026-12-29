@@ -1,7 +1,9 @@
 package com.rafikhairullah.ngotak.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,12 +13,17 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,33 +61,55 @@ enum class NavTab(val label: String) {
     HOME("Home"), OLL("OLL"), PLL("PLL"), TRAINER("Trainer")
 }
 
-/** Apple-style subtle press scale feedback */
+/** Fluid Apple-style spring press feedback */
 fun Modifier.iosPress(onClick: () -> Unit): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1f,
-        animationSpec = tween(durationMillis = 85),
+        targetValue = if (pressed) 0.955f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = 650f
+        ),
         label = "press_scale"
     )
     this
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
-            alpha = if (pressed) 0.88f else 1f
+            alpha = if (pressed) 0.9f else 1f
         }
         .clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 
-/** Functional-layer Liquid Glass chrome surface with uneven 135-deg bevel rim */
+/**
+ * Functional-layer Liquid Glass chrome surface following xenitV1/liquid-glass-skill:
+ * - Tinted translucent fill + directional top-down sheen
+ * - Uneven 135-deg bevel gradient rim (brightest upper-left, soft sides, subtle lower-right catchlight)
+ */
 @Composable
 fun LiquidGlassSurface(
     shape: Shape,
     modifier: Modifier = Modifier,
-    elevation: Dp = 10.dp,
+    elevation: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val c = NgotakTheme.colors
+    val sheenBrush = Brush.verticalGradient(
+        colors = if (c.isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.16f),
+                Color.White.copy(alpha = 0.04f),
+                Color.White.copy(alpha = 0.07f)
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.65f),
+                Color.White.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.45f)
+            )
+        }
+    )
     val rimBrush = Brush.linearGradient(
         colors = listOf(c.rimHi, c.rimMid, c.rimMid, c.rimLo),
         start = Offset.Zero,
@@ -88,9 +117,10 @@ fun LiquidGlassSurface(
     )
     Box(
         modifier = modifier
-            .shadow(elevation = elevation, shape = shape, clip = false)
+            .shadow(elevation = elevation, shape = shape, clip = false, ambientColor = Color.Black.copy(0.26f))
             .clip(shape)
             .background(c.glassFill)
+            .background(sheenBrush)
             .border(width = 1.dp, brush = rimBrush, shape = shape),
         content = content
     )
@@ -107,7 +137,11 @@ fun OpaqueCard(
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
-            .shadow(if (c.isDark) 2.dp else 4.dp, shape = shape, ambientColor = Color.Black.copy(0.08f))
+            .shadow(
+                elevation = if (c.isDark) 2.dp else 5.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(if (c.isDark) 0.35f else 0.06f)
+            )
             .clip(shape)
             .background(c.card),
         content = content
@@ -123,7 +157,7 @@ fun GlassIconButton(
     val c = NgotakTheme.colors
     LiquidGlassSurface(
         shape = CircleShape,
-        elevation = 8.dp,
+        elevation = 10.dp,
         modifier = modifier
             .size(44.dp)
             .iosPress(onClick)
@@ -134,6 +168,7 @@ fun GlassIconButton(
     }
 }
 
+/** Floating Liquid Glass Tab Bar with fluid spring-sliding active pill */
 @Composable
 fun FloatingGlassTabBar(
     selectedTab: NavTab,
@@ -141,49 +176,73 @@ fun FloatingGlassTabBar(
     modifier: Modifier = Modifier
 ) {
     val c = NgotakTheme.colors
+    val tabs = NavTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+
     LiquidGlassSurface(
         shape = CircleShape,
-        elevation = 16.dp,
+        elevation = 18.dp,
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 320.dp)
-            .padding(horizontal = 0.dp)
+            .widthIn(max = 328.dp)
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+                .height(48.dp)
         ) {
-            NavTab.entries.forEach { tab ->
-                val active = tab == selectedTab
-                val tint = if (active) c.accent else c.sub
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .clip(CircleShape)
-                        .iosPress { onSelect(tab) }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    TabSymbolIcon(tab = tab, tint = tint, size = 19.dp)
-                    Text(
-                        text = tab.label,
-                        color = tint,
-                        fontFamily = SFProDisplay,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 11.sp,
-                        maxLines = 1
-                    )
+            val slotWidth = maxWidth / tabs.size
+            val thumbOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                label = "tab_thumb_offset"
+            )
+
+            // Fluid sliding active pill highlight (neutral glass tint, colour rationing on glyph/label)
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(if (c.isDark) Color.White.copy(0.11f) else Color.White.copy(0.75f))
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val active = tab == selectedTab
+                    val tint = if (active) c.accent else c.sub
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .iosPress { onSelect(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        TabSymbolIcon(tab = tab, tint = tint, size = 19.dp)
+                        Text(
+                            text = tab.label,
+                            color = tint,
+                            fontFamily = SFProDisplay,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** Segmented Control with fluid spring-sliding thumb */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -192,46 +251,135 @@ fun SegmentedControl(
     modifier: Modifier = Modifier
 ) {
     val c = NgotakTheme.colors
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(13.dp))
             .background(c.cardSecondary)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(4.dp)
     ) {
-        options.forEachIndexed { idx, label ->
-            val selected = idx == selectedIndex
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 36.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .then(
-                        if (selected) Modifier
-                            .shadow(2.dp, RoundedCornerShape(9.dp))
-                            .background(c.card)
-                        else Modifier
+        val count = options.size.coerceAtLeast(1)
+        val thumbW = maxWidth / count
+        val thumbOffset by animateDpAsState(
+            targetValue = thumbW * selectedIndex.coerceIn(0, count - 1),
+            animationSpec = spring(dampingRatio = 0.84f, stiffness = 460f),
+            label = "seg_thumb"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .width(thumbW)
+                .fillMaxHeight()
+                .shadow(2.dp, RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(9.dp))
+                .background(c.card)
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+            options.forEachIndexed { idx, label ->
+                val selected = idx == selectedIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(9.dp))
+                        .iosPress { onSelect(idx) }
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) c.text else c.sub,
+                        fontFamily = SFProDisplay,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    .iosPress { onSelect(idx) }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    color = if (selected) c.text else c.sub,
-                    fontFamily = SFProDisplay,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                }
             }
         }
     }
 }
 
-// Crisp monochrome SF-Symbols-inspired vector icons drawn on Canvas (zero icon-pack bloat)
+/** Fluid Liquid Glass 2D / 3D sliding pill switch */
+@Composable
+fun GlassTwoOptionPill(
+    leftLabel: String,
+    rightLabel: String,
+    rightSelected: Boolean,
+    onSelectRight: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = NgotakTheme.colors
+    LiquidGlassSurface(
+        shape = CircleShape,
+        elevation = 10.dp,
+        modifier = modifier
+            .width(108.dp)
+            .height(44.dp)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(4.dp)
+        ) {
+            val halfW = maxWidth / 2
+            val thumbOffset by animateDpAsState(
+                targetValue = if (rightSelected) halfW else 0.dp,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
+                label = "glass_pill_thumb"
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .width(halfW)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(c.accent)
+            )
+            Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .iosPress { onSelectRight(false) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = leftLabel,
+                        fontFamily = SFProDisplay,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = if (!rightSelected) Color.White else c.sub
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .iosPress { onSelectRight(true) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = rightLabel,
+                        fontFamily = SFProDisplay,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = if (rightSelected) Color.White else c.sub
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Crisp monochrome SF-Symbols-inspired vector icons drawn on Canvas
 @Composable
 fun TabSymbolIcon(tab: NavTab, tint: Color, size: Dp = 20.dp) {
     Canvas(modifier = Modifier.size(size)) {

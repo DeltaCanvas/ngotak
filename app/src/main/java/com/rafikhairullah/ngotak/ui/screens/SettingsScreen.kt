@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rafikhairullah.ngotak.ui.components.OpaqueCard
+import com.rafikhairullah.ngotak.ui.components.SegmentedControl
 import com.rafikhairullah.ngotak.ui.components.iosPress
 import com.rafikhairullah.ngotak.ui.theme.NgotakTheme
 import com.rafikhairullah.ngotak.ui.theme.SFProDisplay
@@ -48,8 +49,10 @@ import com.rafikhairullah.ngotak.ui.theme.SFProDisplay
 fun SettingsScreen(
     cuberName: String,
     darkMode: Boolean,
+    stickerless: Boolean,
     onNameChange: (String) -> Unit,
     onToggleDark: () -> Unit,
+    onStickerlessChange: (Boolean) -> Unit,
     onOpenNotation: () -> Unit,
     onResetProgress: () -> Unit,
     onBack: () -> Unit
@@ -130,6 +133,20 @@ fun SettingsScreen(
                     ) {
                         Text("Dark Liquid Glass", fontFamily = SFProDisplay, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = c.text)
                         IosSwitch(checked = darkMode)
+                    }
+                    HorizontalDivider(thickness = 0.5.dp, color = c.hairline, modifier = Modifier.padding(start = 16.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Desain kubus 3D", fontFamily = SFProDisplay, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = c.text)
+                        SegmentedControl(
+                            options = listOf("Stickered", "Stickerless"),
+                            selectedIndex = if (stickerless) 1 else 0,
+                            onSelect = { onStickerlessChange(it == 1) }
+                        )
                     }
                     HorizontalDivider(thickness = 0.5.dp, color = c.hairline, modifier = Modifier.padding(start = 16.dp))
                     Row(

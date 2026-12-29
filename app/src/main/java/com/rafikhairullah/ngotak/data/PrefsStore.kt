@@ -16,6 +16,11 @@ class PrefsStore(context: Context) {
         prefs.edit().putBoolean("dark_mode", value).apply()
     }
 
+    fun isStickerless(): Boolean = prefs.getBoolean("cube_stickerless", false)
+    fun setStickerless(value: Boolean) {
+        prefs.edit().putBoolean("cube_stickerless", value).apply()
+    }
+
     fun getBestStreak(): Int = prefs.getInt("best_streak", 0)
     fun setBestStreak(value: Int) {
         prefs.edit().putInt("best_streak", value).apply()

@@ -52,6 +52,7 @@ fun AlgListScreen(
     customAlgs: Map<String, CustomAlgMeta>,
     onToggleMastered: (String) -> Unit,
     onEditAlg: (AlgCase) -> Unit,
+    onOpen3D: (AlgCase) -> Unit,
     onOpenNotation: () -> Unit
 ) {
     val c = NgotakTheme.colors
@@ -140,7 +141,8 @@ fun AlgListScreen(
                     done = done,
                     meta = meta,
                     onToggleMastered = { onToggleMastered(algCase.id) },
-                    onEdit = { onEditAlg(algCase) }
+                    onEdit = { onEditAlg(algCase) },
+                    onOpen3D = { onOpen3D(algCase) }
                 )
             }
         }
@@ -153,7 +155,8 @@ private fun AlgCaseCard(
     done: Boolean,
     meta: CustomAlgMeta,
     onToggleMastered: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onOpen3D: () -> Unit
 ) {
     val c = NgotakTheme.colors
     val hasCustomName = meta.customName.isNotBlank()
@@ -171,7 +174,9 @@ private fun AlgCaseCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                CubePlanDiagram(algCase = algCase, size = 64.dp)
+                Box(modifier = Modifier.iosPress(onOpen3D)) {
+                    CubePlanDiagram(algCase = algCase, size = 64.dp)
+                }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
@@ -272,22 +277,41 @@ private fun AlgCaseCard(
                     color = c.sub,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 36.dp)
-                        .clip(CircleShape)
-                        .background(c.cardSecondary)
-                        .iosPress(onEdit)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (hasCustomName || hasNote) "✎ Edit" else "✎ Note",
-                        fontFamily = SFProDisplay,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = c.accent
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(c.accentSoft)
+                            .iosPress(onOpen3D)
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "3D",
+                            fontFamily = SFProDisplay,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = c.accent
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(c.cardSecondary)
+                            .iosPress(onEdit)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (hasCustomName || hasNote) "✎ Edit" else "✎ Note",
+                            fontFamily = SFProDisplay,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = c.accent
+                        )
+                    }
                 }
             }
         }
